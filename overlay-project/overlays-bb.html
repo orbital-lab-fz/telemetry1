@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Telemetry Deck — Overlay Blood Bowl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+  body{ background:var(--void); min-height:100vh; padding:32px; }
+  .wrap{ max-width:900px; margin:0 auto; }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:8px; flex-wrap:wrap; gap:12px;
+  }
+  .topbar h1{
+    font-family:var(--f-display); font-weight:800; font-size:22px;
+    letter-spacing:.08em; color:var(--ink); margin:0;
+  }
+  .topbar h1 span{ color:var(--warn); }
+  .back-link{
+    font-family:var(--f-display); font-size:11px; letter-spacing:.1em;
+    color:var(--ink-dim); text-decoration:none; text-transform:uppercase;
+  }
+  .back-link:hover{ color:var(--ink); }
+
+  .subtitle{ color:var(--ink-faint); font-size:14px; margin:0 0 28px; }
+
+  .create-row{
+    display:flex; gap:10px; margin-bottom:28px; flex-wrap:wrap;
+  }
+  .create-row input{
+    flex:1; min-width:220px;
+    background:rgba(255,255,255,.04); border:1px solid var(--hairline);
+    border-radius:2px; color:var(--ink); font-family:var(--f-body);
+    font-weight:600; font-size:15px; padding:12px 14px; outline:none;
+  }
+  .create-row input:focus{ border-color:var(--imperial); }
+  .create-row button{
+    font-family:var(--f-display); font-size:12px; letter-spacing:.1em;
+    text-transform:uppercase; padding:0 22px; border-radius:2px;
+    border:1px solid var(--imperial); background:var(--imperial);
+    color:#04211d; font-weight:700; cursor:pointer;
+  }
+  .create-row button:hover{ filter:brightness(1.1); }
+
+  .list{ display:flex; flex-direction:column; gap:12px; }
+  .card{
+    position:relative; overflow:hidden;
+    background:var(--panel); border:1px solid var(--hairline); border-radius:4px;
+    padding:16px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:var(--imperial);
+  }
+  .card .info{ flex:1; min-width:160px; }
+  .card .name{
+    font-family:var(--f-display); font-weight:700; font-size:16px;
+    color:var(--ink); text-transform:uppercase; letter-spacing:.02em;
+  }
+  .card .meta{
+    font-family:var(--f-body); font-size:12px; color:var(--ink-faint); margin-top:2px;
+  }
+  .card .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .card .actions button, .card .actions a{
+    font-family:var(--f-display); font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; padding:9px 12px; border-radius:2px;
+    border:1px solid var(--hairline); background:rgba(255,255,255,.04);
+    color:var(--ink); cursor:pointer; text-decoration:none; white-space:nowrap;
+  }
+  .card .actions .primary{ background:var(--imperial); color:#04211d; border-color:var(--imperial); font-weight:700; }
+  .card .actions .danger{ border-color:var(--xenos-dim); color:var(--xenos); }
+  .card .actions button:hover, .card .actions a:hover{ filter:brightness(1.15); }
+
+  .empty{
+    border:1px dashed var(--hairline); border-radius:4px; padding:36px;
+    text-align:center; color:var(--ink-faint); font-size:14px;
+  }
+
+  .toast{
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--imperial); color:#04211d; font-family:var(--f-display);
+    font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    padding:10px 18px; border-radius:2px; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>TELEMETRY DECK <span>· BLOOD BOWL</span></h1>
+    <a class="back-link" href="index.html">← Cambia gioco</a>
+  </div>
+  <p class="subtitle">Ogni overlay ha la sua regia e il suo indirizzo separato da mettere in OBS: usali per tavoli o partite diverse in contemporanea.</p>
+
+  <div class="create-row">
+    <input type="text" id="newName" placeholder="Nome del tavolo / partita (es. Tavolo 1, Finale, Master vs Sfidante)">
+    <button type="button" id="createBtn">+ Crea nuovo overlay</button>
+  </div>
+
+  <div class="list" id="list"></div>
+  <div class="empty" id="emptyState" style="display:none;">Nessun overlay ancora. Creane uno con il campo qui sopra per iniziare.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GAME = 'bloodbowl';
+
+// Stesso meccanismo di sync.js: usa l'IP di rete locale del PC-server nei
+// link condivisibili, non "localhost" (che funziona solo sullo stesso PC).
+let _lanOriginPromise = null;
+function getLanOrigin(){
+  if (!_lanOriginPromise){
+    _lanOriginPromise = fetch('/api/serverinfo', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(info => (info && info.lanIp) ? `http://${info.lanIp}:${info.port}` : window.location.origin)
+      .catch(() => window.location.origin);
+  }
+  return _lanOriginPromise;
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function fmtDate(ts){
+  if (!ts) return '';
+  const d = new Date(ts * 1000);
+  return d.toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+
+async function loadList(){
+  const res = await fetch(`/api/overlays?game=${GAME}`, { cache: 'no-store' });
+  const items = res.ok ? await res.json() : [];
+  const list = document.getElementById('list');
+  const empty = document.getElementById('emptyState');
+  list.innerHTML = '';
+  if (!items.length){
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  items.reverse().forEach(o => list.appendChild(cardFor(o)));
+}
+
+function cardFor(o){
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const info = document.createElement('div');
+  info.className = 'info';
+  info.innerHTML = `<div class="name">${escapeHtml(o.name)}</div>
+                     <div class="meta">creato ${fmtDate(o.createdAt)} · bb-overlay.html?id=${o.id}</div>`;
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+
+  const openBtn = document.createElement('a');
+  openBtn.className = 'primary';
+  openBtn.href = `bb-control.html?id=${encodeURIComponent(o.id)}`;
+  openBtn.textContent = '🎛 Apri regia';
+
+  const playersBtn = document.createElement('button');
+  playersBtn.type = 'button';
+  playersBtn.textContent = '🧑‍🤝‍🧑 Link Entrambi i giocatori';
+  playersBtn.addEventListener('click', async () => {
+    const origin = await getLanOrigin();
+    const url = `${origin}/bb-players.html?id=${encodeURIComponent(o.id)}`;
+    try{
+      await navigator.clipboard.writeText(url);
+      showToast('Link "Entrambi i giocatori" copiato');
+    }catch(e){
+      prompt('Copia manualmente questo URL:', url);
+    }
+  });
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.textContent = '📋 Copia URL overlay';
+  copyBtn.addEventListener('click', async () => {
+    const origin = await getLanOrigin();
+    const url = `${origin}/bb-overlay.html?id=${encodeURIComponent(o.id)}`;
+    try{
+      await navigator.clipboard.writeText(url);
+      showToast('URL copiato: incollalo nella fonte Browser di OBS');
+    }catch(e){
+      prompt('Copia manualmente questo URL:', url);
+    }
+  });
+
+  const p1Btn = document.createElement('button');
+  p1Btn.type = 'button';
+  p1Btn.textContent = '👤 Link Giocatore 1';
+  p1Btn.addEventListener('click', () => copyPlayerLink(o.id, 0));
+
+  const p2Btn = document.createElement('button');
+  p2Btn.type = 'button';
+  p2Btn.textContent = '👤 Link Giocatore 2';
+  p2Btn.addEventListener('click', () => copyPlayerLink(o.id, 1));
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'danger';
+  delBtn.type = 'button';
+  delBtn.textContent = '🗑 Elimina';
+  delBtn.addEventListener('click', async () => {
+    if (!confirm(`Eliminare l'overlay "${o.name}"? L'azione non si può annullare.`)) return;
+    await fetch(`/api/overlays?id=${encodeURIComponent(o.id)}`, { method: 'DELETE' });
+    loadList();
+  });
+
+  actions.appendChild(openBtn);
+  actions.appendChild(playersBtn);
+  actions.appendChild(copyBtn);
+  actions.appendChild(p1Btn);
+  actions.appendChild(p2Btn);
+  actions.appendChild(delBtn);
+  card.appendChild(info);
+  card.appendChild(actions);
+  return card;
+}
+
+async function copyPlayerLink(overlayId, playerIdx){
+  const origin = await getLanOrigin();
+  const url = `${origin}/bb-player.html?id=${encodeURIComponent(overlayId)}&player=${playerIdx}`;
+  try{
+    await navigator.clipboard.writeText(url);
+    showToast(`Link Giocatore ${playerIdx + 1} copiato: mandalo al giocatore`);
+  }catch(e){
+    prompt('Copia manualmente questo URL:', url);
+  }
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+document.getElementById('createBtn').addEventListener('click', async () => {
+  const input = document.getElementById('newName');
+  const name = input.value.trim() || 'Nuovo overlay';
+  const res = await fetch('/api/overlays', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, game: GAME })
+  });
+  const created = await res.json();
+  window.location.href = `bb-control.html?id=${encodeURIComponent(created.id)}`;
+});
+
+document.getElementById('newName').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('createBtn').click();
+});
+
+loadList();
+</script>
+</body>
+</html>

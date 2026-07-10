@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Telemetry Deck — Regia Warhammer 40.000</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+  body{ background:var(--void); min-height:100vh; padding:32px; }
+  .wrap{ max-width:1180px; margin:0 auto; }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:24px; flex-wrap:wrap; gap:12px;
+  }
+  .topbar h1{
+    font-family:var(--f-display); font-weight:800; font-size:22px;
+    letter-spacing:.08em; color:var(--ink); margin:0;
+  }
+  .topbar h1 span{ color:var(--warn); }
+  .status{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--f-display); font-size:11px; letter-spacing:.12em;
+    color:var(--ink-dim);
+  }
+  .status .dot{ width:8px; height:8px; border-radius:50%; background:var(--imperial); box-shadow:0 0 8px var(--imperial); }
+  .back-link{
+    font-family:var(--f-display); font-size:11px; letter-spacing:.1em;
+    color:var(--ink-dim); text-decoration:none; text-transform:uppercase;
+  }
+  .back-link:hover{ color:var(--ink); }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:4px;
+    padding:20px 22px; position:relative; overflow:hidden;
+  }
+  .panel.imperial{ border-top:3px solid var(--imperial); }
+  .panel.xenos{ border-top:3px solid var(--xenos); }
+  .panel.wide{ grid-column:1/-1; }
+
+  .panel h2{
+    font-family:var(--f-display); font-size:13px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--ink-dim); margin:0 0 16px;
+  }
+  .panel.imperial h2{ color:var(--imperial); }
+  .panel.xenos h2{ color:var(--xenos); }
+
+  label{
+    display:block; font-family:var(--f-display); font-size:10px;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint);
+    margin-bottom:5px; margin-top:14px;
+  }
+  label:first-of-type{ margin-top:0; }
+
+  input[type=text], input[type=number], select{
+    width:100%; background:rgba(255,255,255,.04);
+    border:1px solid var(--hairline); border-radius:2px;
+    color:var(--ink); font-family:var(--f-body); font-weight:600; font-size:15px;
+    padding:9px 11px; outline:none;
+  }
+  select{ cursor:pointer; }
+  input:focus, select:focus{ border-color:var(--ink-dim); }
+  /* Il tendina aperto è renderizzato dal sistema operativo: forziamo
+     comunque sfondo scuro e testo chiaro anche lì, altrimenti su alcuni
+     browser resta bianco su bianco. */
+  select option{
+    background-color:#0A0F14;
+    color:#EDF2F1;
+  }
+
+  .primary-preview{
+    margin-top:6px; font-family:var(--f-body); font-size:12px;
+    color:var(--warn); font-style:italic; min-height:16px;
+  }
+
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .row3{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:14px; }
+
+  .badge-row{ display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .badge-btn{
+    flex:1; min-width:140px; padding:9px 10px; border-radius:2px; cursor:pointer;
+    background:rgba(255,255,255,.04); border:1px solid var(--hairline);
+    font-family:var(--f-display); font-size:11px; letter-spacing:.08em;
+    color:var(--ink-dim); text-transform:uppercase;
+  }
+  .panel.imperial .badge-btn.active{ background:var(--imperial); color:#04211d; border-color:var(--imperial); font-weight:700; }
+  .panel.xenos .badge-btn.active{ background:var(--xenos); color:#2a0716; border-color:var(--xenos); font-weight:700; }
+
+  .sec-list{ margin-top:6px; display:flex; flex-direction:column; gap:8px; }
+  .sec-item{ display:flex; gap:8px; }
+  .sec-item input{ flex:1; }
+  .sec-item button{
+    background:rgba(255,59,127,.12); border:1px solid var(--xenos-dim);
+    color:var(--ink); border-radius:2px; width:36px; cursor:pointer; font-size:16px;
+  }
+  .add-sec{
+    margin-top:8px; background:none; border:1px dashed var(--ink-faint);
+    color:var(--ink-dim); font-family:var(--f-display); font-size:11px;
+    letter-spacing:.1em; padding:8px; border-radius:2px; cursor:pointer; width:100%;
+  }
+
+  .actions{ display:flex; gap:12px; margin-top:22px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--f-display); font-size:12px; letter-spacing:.1em;
+    text-transform:uppercase; padding:12px 18px; border-radius:2px;
+    border:1px solid var(--hairline); background:rgba(255,255,255,.04);
+    color:var(--ink); cursor:pointer;
+  }
+  .btn.primary{ background:var(--imperial); color:#04211d; border-color:var(--imperial); font-weight:700; }
+  .btn.danger{ background:none; border-color:var(--xenos-dim); color:var(--xenos); }
+  .btn:hover{ filter:brightness(1.15); }
+
+  .hint{ font-size:12px; color:var(--ink-faint); margin-top:10px; line-height:1.5; }
+  .toggle-row{ display:flex; align-items:center; gap:10px; margin-top:14px; }
+  .toggle-row input{ width:auto; }
+  .toggle-row label{ margin:0; }
+
+  .logo-row{ display:flex; align-items:center; gap:12px; margin-top:6px; }
+  .logo-preview{
+    flex:0 0 auto; width:56px; height:56px;
+    border:1px dashed var(--hairline); border-radius:4px;
+    background:rgba(255,255,255,.03);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .logo-preview img{ width:100%; height:100%; object-fit:contain; }
+  .logo-preview-empty{
+    font-family:var(--f-display); font-size:8px; letter-spacing:.05em;
+    color:var(--ink-faint); text-align:center; padding:2px;
+  }
+
+  .share-row{ display:flex; gap:10px; margin-top:6px; flex-wrap:wrap; }
+  .share-row .btn{ flex:1; min-width:180px; text-align:center; }
+
+  .qr-row{ display:flex; gap:16px; margin-top:8px; flex-wrap:wrap; }
+  .qr-box{
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    background:rgba(255,255,255,.03); border:1px solid var(--hairline);
+    border-radius:6px; padding:12px;
+  }
+  .qr-canvas{
+    width:120px; height:120px; background:#fff; border-radius:4px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .qr-caption{
+    font-family:var(--f-display); font-size:11px; letter-spacing:.08em;
+    color:var(--ink-dim); text-transform:uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <datalist id="wh40k-secondaries">
+    <option value="A GRIEVOUS BLOW">
+    <option value="A TEMPTING TARGET">
+    <option value="ASSASSINATION">
+    <option value="BEACON">
+    <option value="BEHIND ENEMY LINES">
+    <option value="BRING IT DOWN">
+    <option value="BURDEN OF TRUST">
+    <option value="CENTRE GROUND">
+    <option value="CLEANSE">
+    <option value="DEFEND STRONGHOLD">
+    <option value="DISPLAY OF MIGHT">
+    <option value="ENGAGE ON ALL FRONTS">
+    <option value="FORWARD POSITION">
+    <option value="NO PRISONERS">
+    <option value="OUTFLANK">
+    <option value="OVERWHELMING FORCE">
+    <option value="PLUNDER">
+    <option value="SECURE NO MAN'S LAND">
+  </datalist>
+
+  <div class="topbar">
+    <div>
+      <a class="back-link" href="overlays-wh40k.html" style="display:block; margin-bottom:4px;">← Tutti gli overlay</a>
+      <h1>TELEMETRY DECK <span>· <span id="overlayName">WARHAMMER 40.000</span></span></h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+      <a class="back-link" id="playersPageLink" href="#" target="_blank">🧑‍🤝‍🧑 Editor entrambi i giocatori</a>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Overlay collegato</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <div class="panel wide">
+      <h2>Stato Partita</h2>
+      <div class="row2">
+        <div>
+          <label>Nome missione</label>
+          <input type="text" id="mission" placeholder="es. TERRAFORM">
+        </div>
+        <div>
+          <label>Round di battaglia</label>
+          <input type="text" id="round" placeholder="01">
+        </div>
+      </div>
+
+      <label>Testo intestazione</label>
+      <input type="text" id="liveLabel" placeholder="LIVE TELEMETRY SYSTEM">
+
+      <label>Immagine / logo (accanto al round, in alto nella sidebar)</label>
+      <div class="logo-row">
+        <div class="logo-preview" id="logoPreview">
+          <span class="logo-preview-empty">Nessuna immagine</span>
+        </div>
+        <label class="btn" style="margin:0; text-align:center;">
+          📷 Carica immagine
+          <input type="file" id="logoFile" accept="image/*" style="display:none;">
+        </label>
+        <button type="button" class="btn danger" id="logoRemove">Rimuovi</button>
+      </div>
+
+      <label>Didascalia riga 1 (evidenziata)</label>
+      <input type="text" id="caption1" placeholder="Testo in evidenza...">
+      <label>Didascalia riga 2</label>
+      <input type="text" id="caption2" placeholder="Testo secondario...">
+
+      <div class="toggle-row">
+        <input type="checkbox" id="showDiceCam" checked>
+        <label>Mostra riquadro Dice Cam</label>
+      </div>
+
+      <label>Condividi con i giocatori</label>
+      <div class="share-row">
+        <button type="button" class="btn" id="copyP1Link">👤 Copia link Giocatore 1</button>
+        <button type="button" class="btn" id="copyP2Link">👤 Copia link Giocatore 2</button>
+        <button type="button" class="btn" id="copyBothLink">🧑‍🤝‍🧑 Copia link Entrambi i giocatori</button>
+      </div>
+      <div class="hint" style="margin-top:8px;">Manda questi link ai due giocatori: potranno aggiornare da soli i propri Punti Vittoria, Command Point e obiettivi (con bottoni +/− comodi anche da tablet), senza toccare il resto.</div>
+
+      <label>Oppure fai inquadrare il QR (più veloce che mandare il link)</label>
+      <div class="qr-row">
+        <div class="qr-box"><div class="qr-canvas" id="qrP1"></div><div class="qr-caption">Giocatore 1</div></div>
+        <div class="qr-box"><div class="qr-canvas" id="qrP2"></div><div class="qr-caption">Giocatore 2</div></div>
+        <div class="qr-box"><div class="qr-canvas" id="qrBoth"></div><div class="qr-caption">Entrambi</div></div>
+      </div>
+    </div>
+
+    <div class="panel imperial" id="panelP1">
+      <h2>Giocatore 1</h2>
+      <div class="badge-row">
+        <button type="button" class="badge-btn" id="p1turnBtn">🎯 In turno</button>
+        <button type="button" class="badge-btn" id="p1firstBtn">★ Primo giocatore</button>
+      </div>
+      <label>Nome</label>
+      <input type="text" id="p1name">
+      <label>Bandiera</label>
+      <select id="p1flag"></select>
+      <div class="row2">
+        <div><label>Fazione</label><input type="text" id="p1faction"></div>
+        <div><label>Ruolo</label><input type="text" id="p1role"></div>
+      </div>
+      <div class="row2">
+        <div><label>Total VP</label><input type="number" id="p1vp"></div>
+        <div><label>Command Points</label><input type="number" id="p1cp"></div>
+      </div>
+      <label>Stance primaria (Force Disposition)</label>
+      <select id="p1primary">
+        <option value="">— scegli —</option>
+        <option value="TAKE AND HOLD">Take and Hold</option>
+        <option value="PURGE THE FOE">Purge the Foe</option>
+        <option value="RECONNAISSANCE">Reconnaissance</option>
+        <option value="PRIORITY ASSETS">Priority Assets</option>
+        <option value="DISRUPTION">Disruption</option>
+      </select>
+      <div class="primary-preview" id="p1primaryPreview"></div>
+      <label>Obiettivi secondari</label>
+      <div class="sec-list" id="p1secList"></div>
+      <button type="button" class="add-sec" id="p1addSec">+ Aggiungi obiettivo</button>
+    </div>
+
+    <div class="panel xenos" id="panelP2">
+      <h2>Giocatore 2</h2>
+      <div class="badge-row">
+        <button type="button" class="badge-btn" id="p2turnBtn">🎯 In turno</button>
+        <button type="button" class="badge-btn" id="p2firstBtn">★ Primo giocatore</button>
+      </div>
+      <label>Nome</label>
+      <input type="text" id="p2name">
+      <label>Bandiera</label>
+      <select id="p2flag"></select>
+      <div class="row2">
+        <div><label>Fazione</label><input type="text" id="p2faction"></div>
+        <div><label>Ruolo</label><input type="text" id="p2role"></div>
+      </div>
+      <div class="row2">
+        <div><label>Total VP</label><input type="number" id="p2vp"></div>
+        <div><label>Command Points</label><input type="number" id="p2cp"></div>
+      </div>
+      <label>Stance primaria (Force Disposition)</label>
+      <select id="p2primary">
+        <option value="">— scegli —</option>
+        <option value="TAKE AND HOLD">Take and Hold</option>
+        <option value="PURGE THE FOE">Purge the Foe</option>
+        <option value="RECONNAISSANCE">Reconnaissance</option>
+        <option value="PRIORITY ASSETS">Priority Assets</option>
+        <option value="DISRUPTION">Disruption</option>
+      </select>
+      <div class="primary-preview" id="p2primaryPreview"></div>
+      <label>Obiettivi secondari</label>
+      <div class="sec-list" id="p2secList"></div>
+      <button type="button" class="add-sec" id="p2addSec">+ Aggiungi obiettivo</button>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="saveFile">💾 Salva configurazione (.json)</button>
+    <label class="btn" style="text-align:center;">
+      📂 Carica configurazione
+      <input type="file" id="loadFile" accept=".json" style="display:none;">
+    </label>
+    <button class="btn danger" id="resetBtn">↺ Reimposta valori</button>
+  </div>
+  <div class="hint">
+    Ogni modifica qui viene inviata all'overlay in tempo reale, non serve premere nulla.<br>
+    "Salva configurazione" scarica un file .json con l'intero stato attuale della partita (nomi, fazioni, punti):
+    tienilo da parte se vuoi riprendere questa stessa partita in un'altra sessione, oppure archiviare le partite passate.
+    "Carica configurazione" legge un file .json salvato in precedenza e lo rimette in diretta.
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="sync.js"></script>
+<script>
+// Senza un id specifico si torna alla lista: la regia lavora sempre su un
+// overlay preciso, creato o scelto dal pannello di gestione.
+if (!new URLSearchParams(window.location.search).get('id')){
+  window.location.href = 'overlays-wh40k.html';
+}
+
+fetch(`/api/overlays?id=${encodeURIComponent(Wh40kSync.overlayId)}`, { cache: 'no-store' })
+  .then(r => r.ok ? r.json() : [])
+  .then(items => {
+    if (!items || items.length === 0){
+      alert('Questo overlay non esiste più (forse è stato eliminato). Torni alla lista overlay.');
+      window.location.href = 'overlays-wh40k.html';
+      return;
+    }
+    document.getElementById('overlayName').textContent = items[0].name;
+  })
+  .catch(() => {});
+
+document.getElementById('playersPageLink').href = `players-wh40k.html?id=${encodeURIComponent(Wh40kSync.overlayId)}`;
+
+async function renderQrCodes(){
+  if (typeof QRCode === 'undefined'){
+    ['qrP1','qrP2','qrBoth'].forEach(id => {
+      document.getElementById(id).innerHTML = '<span style="color:#333; font-size:9px; text-align:center; padding:4px;">QR non disponibile (serve internet)</span>';
+    });
+    return;
+  }
+  try{
+    const origin = await getLanOrigin();
+    const id = encodeURIComponent(Wh40kSync.overlayId);
+    const urls = {
+      qrP1: `${origin}/player-wh40k.html?id=${id}&player=0`,
+      qrP2: `${origin}/player-wh40k.html?id=${id}&player=1`,
+      qrBoth: `${origin}/players-wh40k.html?id=${id}`
+    };
+    Object.entries(urls).forEach(([elId, url]) => {
+      const el = document.getElementById(elId);
+      el.innerHTML = '';
+      new QRCode(el, { text: url, width: 112, height: 112, colorDark: '#000000', colorLight: '#ffffff' });
+    });
+  }catch(e){
+    console.warn('QR non generati:', e);
+  }
+}
+renderQrCodes();
+
+let state = Wh40kSync.getState();
+
+function secItemRow(playerIdx, secIdx, value){
+  const row = document.createElement('div');
+  row.className = 'sec-item';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = value || '';
+  input.placeholder = 'Scegli dalla lista o scrivi liberamente';
+  input.setAttribute('list', 'wh40k-secondaries');
+  input.addEventListener('input', () => {
+    state.players[playerIdx].secondaries[secIdx] = input.value;
+    push();
+  });
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = '×';
+  del.addEventListener('click', () => {
+    state.players[playerIdx].secondaries.splice(secIdx, 1);
+    push(); renderSecLists();
+  });
+  row.appendChild(input); row.appendChild(del);
+  return row;
+}
+
+function renderSecLists(){
+  const l1 = document.getElementById('p1secList');
+  const l2 = document.getElementById('p2secList');
+  l1.innerHTML = ''; l2.innerHTML = '';
+  state.players[0].secondaries.forEach((v,i) => l1.appendChild(secItemRow(0,i,v)));
+  state.players[1].secondaries.forEach((v,i) => l2.appendChild(secItemRow(1,i,v)));
+}
+
+function fillForm(){
+  document.getElementById('mission').value = state.mission;
+  document.getElementById('round').value = state.round;
+  document.getElementById('liveLabel').value = state.liveLabel || '';
+  document.getElementById('caption1').value = state.caption1 || '';
+  document.getElementById('caption2').value = state.caption2 || '';
+  document.getElementById('showDiceCam').checked = state.showDiceCam !== false;
+  updateLogoPreview();
+  setBadges();
+
+  document.getElementById('p1name').value = state.players[0].name;
+  document.getElementById('p1flag').value = state.players[0].flag || '';
+  document.getElementById('p1faction').value = state.players[0].faction;
+  document.getElementById('p1role').value = state.players[0].role;
+  document.getElementById('p1vp').value = state.players[0].vp;
+  document.getElementById('p1cp').value = state.players[0].cp;
+  document.getElementById('p1primary').value = state.players[0].primary || '';
+
+  document.getElementById('p2name').value = state.players[1].name;
+  document.getElementById('p2flag').value = state.players[1].flag || '';
+  document.getElementById('p2faction').value = state.players[1].faction;
+  document.getElementById('p2role').value = state.players[1].role;
+  document.getElementById('p2vp').value = state.players[1].vp;
+  document.getElementById('p2cp').value = state.players[1].cp;
+  document.getElementById('p2primary').value = state.players[1].primary || '';
+
+  renderSecLists();
+  updatePrimaryPreviews();
+}
+
+function updatePrimaryPreviews(){
+  const p1 = state.players[0], p2 = state.players[1];
+  const m1 = resolvePrimaryMission(p1.primary, p2.primary);
+  const m2 = resolvePrimaryMission(p2.primary, p1.primary);
+  document.getElementById('p1primaryPreview').textContent =
+    m1 ? `Missione: ${m1}` : (p1.primary && !p2.primary ? 'Scegli anche la stance dell\'avversario' : '');
+  document.getElementById('p2primaryPreview').textContent =
+    m2 ? `Missione: ${m2}` : (p2.primary && !p1.primary ? 'Scegli anche la stance dell\'avversario' : '');
+}
+
+function setBadges(){
+  document.getElementById('p1turnBtn').classList.toggle('active', state.activePlayer === 0);
+  document.getElementById('p2turnBtn').classList.toggle('active', state.activePlayer === 1);
+  document.getElementById('p1firstBtn').classList.toggle('active', !!state.players[0].firstPlayer);
+  document.getElementById('p2firstBtn').classList.toggle('active', !!state.players[1].firstPlayer);
+}
+
+function updateLogoPreview(){
+  const el = document.getElementById('logoPreview');
+  if (state.logoImage){
+    el.innerHTML = `<img src="${state.logoImage}" alt="logo">`;
+  } else {
+    el.innerHTML = '<span class="logo-preview-empty">Nessuna immagine</span>';
+  }
+}
+
+// Ridimensiona l'immagine caricata (max 200px di lato) prima di salvarla,
+// cosi' resta leggera anche se l'originale e' grande.
+function handleLogoFile(file){
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 200;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim){
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale); h = Math.round(h * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      state.logoImage = canvas.toDataURL('image/png');
+      updateLogoPreview();
+      push();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function push(){
+  pulse();
+  return Wh40kSync.setState(state);
+}
+function pulse(){
+  const dot = document.getElementById('statusDot');
+  dot.style.transform = 'scale(1.6)';
+  setTimeout(() => dot.style.transform = 'scale(1)', 180);
+}
+
+// --- bind semplici campi testo/numero ---
+const bindings = [
+  ['mission','mission'], ['round','round'], ['liveLabel','liveLabel'],
+  ['caption1','caption1'], ['caption2','caption2']
+];
+bindings.forEach(([id,key]) => {
+  document.getElementById(id).addEventListener('input', e => { state[key] = e.target.value; push(); });
+});
+
+document.getElementById('logoFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) handleLogoFile(file);
+  e.target.value = ''; // permette di ricaricare lo stesso file una seconda volta
+});
+document.getElementById('logoRemove').addEventListener('click', () => {
+  state.logoImage = '';
+  updateLogoPreview();
+  push();
+});
+
+async function copyPlayerLink(playerIdx, btnEl){
+  const origin = await getLanOrigin();
+  const url = `${origin}/player-wh40k.html?id=${encodeURIComponent(Wh40kSync.overlayId)}&player=${playerIdx}`;
+  const original = btnEl.textContent;
+  try{
+    await navigator.clipboard.writeText(url);
+    btnEl.textContent = '✅ Copiato!';
+  }catch(e){
+    prompt('Copia manualmente questo URL:', url);
+  }
+  setTimeout(() => { btnEl.textContent = original; }, 1600);
+}
+document.getElementById('copyP1Link').addEventListener('click', (e) => copyPlayerLink(0, e.target));
+document.getElementById('copyP2Link').addEventListener('click', (e) => copyPlayerLink(1, e.target));
+
+document.getElementById('copyBothLink').addEventListener('click', async (e) => {
+  const btnEl = e.target;
+  const original = btnEl.textContent;
+  const origin = await getLanOrigin();
+  const url = `${origin}/players-wh40k.html?id=${encodeURIComponent(Wh40kSync.overlayId)}`;
+  try{
+    await navigator.clipboard.writeText(url);
+    btnEl.textContent = '✅ Copiato!';
+  }catch(err){
+    prompt('Copia manualmente questo URL:', url);
+  }
+  setTimeout(() => { btnEl.textContent = original; }, 1600);
+});
+
+document.getElementById('showDiceCam').addEventListener('change', e => { state.showDiceCam = e.target.checked; push(); });
+
+['p1name','p1faction','p1role'].forEach(id => {
+  const key = id.slice(2);
+  document.getElementById(id).addEventListener('input', e => { state.players[0][key] = e.target.value; push(); });
+});
+['p2name','p2faction','p2role'].forEach(id => {
+  const key = id.slice(2);
+  document.getElementById(id).addEventListener('input', e => { state.players[1][key] = e.target.value; push(); });
+});
+
+fillFlagSelect(document.getElementById('p1flag'));
+fillFlagSelect(document.getElementById('p2flag'));
+document.getElementById('p1flag').addEventListener('change', e => { state.players[0].flag = e.target.value; push(); });
+document.getElementById('p2flag').addEventListener('change', e => { state.players[1].flag = e.target.value; push(); });
+document.getElementById('p1vp').addEventListener('input', e => { state.players[0].vp = Number(e.target.value)||0; push(); });
+document.getElementById('p1cp').addEventListener('input', e => { state.players[0].cp = Number(e.target.value)||0; push(); });
+document.getElementById('p2vp').addEventListener('input', e => { state.players[1].vp = Number(e.target.value)||0; push(); });
+document.getElementById('p2cp').addEventListener('input', e => { state.players[1].cp = Number(e.target.value)||0; push(); });
+document.getElementById('p1primary').addEventListener('change', e => {
+  state.players[0].primary = e.target.value;
+  updatePrimaryPreviews();
+  push();
+});
+document.getElementById('p2primary').addEventListener('change', e => {
+  state.players[1].primary = e.target.value;
+  updatePrimaryPreviews();
+  push();
+});
+
+// "In turno": un solo giocatore alla volta. Ricliccando su chi è già attivo si spegne.
+document.getElementById('p1turnBtn').addEventListener('click', () => {
+  state.activePlayer = state.activePlayer === 0 ? null : 0;
+  setBadges(); push();
+});
+document.getElementById('p2turnBtn').addEventListener('click', () => {
+  state.activePlayer = state.activePlayer === 1 ? null : 1;
+  setBadges(); push();
+});
+
+// "Primo giocatore": tag esclusivo, ricliccando si toglie.
+document.getElementById('p1firstBtn').addEventListener('click', () => {
+  const newVal = !state.players[0].firstPlayer;
+  state.players[0].firstPlayer = newVal;
+  if (newVal) state.players[1].firstPlayer = false;
+  setBadges(); push();
+});
+document.getElementById('p2firstBtn').addEventListener('click', () => {
+  const newVal = !state.players[1].firstPlayer;
+  state.players[1].firstPlayer = newVal;
+  if (newVal) state.players[0].firstPlayer = false;
+  setBadges(); push();
+});
+
+document.getElementById('p1addSec').addEventListener('click', () => { state.players[0].secondaries.push(''); renderSecLists(); push(); });
+document.getElementById('p2addSec').addEventListener('click', () => { state.players[1].secondaries.push(''); renderSecLists(); push(); });
+
+document.getElementById('saveFile').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,16).replace('T','_').replace(':','');
+  a.href = url; a.download = `wh40k_${Wh40kSync.overlayId}_${stamp}.json`;
+  a.click(); URL.revokeObjectURL(url);
+});
+
+document.getElementById('loadFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try{
+      state = JSON.parse(reader.result);
+      fillForm();
+      await push();
+    }catch(err){ alert('File non valido.'); }
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Reimpostare tutti i valori a zero?')) return;
+  state = JSON.parse(JSON.stringify(Wh40kSync.getState()));
+  state.round = "01"; state.mission = "";
+  state.liveLabel = "LIVE TELEMETRY SYSTEM"; state.logoImage = "";
+  state.caption1 = ""; state.caption2 = ""; state.activePlayer = null;
+  state.players[0] = Object.assign(state.players[0], {name:'GIOCATORE 1', faction:'', role:'', vp:0, cp:0, firstPlayer:false, flag:'', primary:'', secondaries:['','']});
+  state.players[1] = Object.assign(state.players[1], {name:'GIOCATORE 2', faction:'', role:'', vp:0, cp:0, firstPlayer:false, flag:'', primary:'', secondaries:['','']});
+  fillForm(); push();
+});
+
+Wh40kSync.onUpdate((newState) => { state = newState; fillForm(); });
+fillForm();
+</script>
+</body>
+</html>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Telemetry Deck — Regia Blood Bowl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+  body{ background:var(--void); min-height:100vh; padding:32px; }
+  .wrap{ max-width:1000px; margin:0 auto; }
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:24px; flex-wrap:wrap; gap:12px;
+  }
+  .topbar h1{
+    font-family:var(--f-display); font-weight:800; font-size:22px;
+    letter-spacing:.08em; color:var(--ink); margin:0;
+  }
+  .topbar h1 span{ color:var(--warn); }
+  .back-link{
+    font-family:var(--f-display); font-size:11px; letter-spacing:.1em;
+    color:var(--ink-dim); text-decoration:none; text-transform:uppercase;
+  }
+  .back-link:hover{ color:var(--ink); }
+  .status{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--f-display); font-size:11px; letter-spacing:.12em;
+    color:var(--ink-dim);
+  }
+  .status .dot{ width:8px; height:8px; border-radius:50%; background:var(--imperial); box-shadow:0 0 8px var(--imperial); }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:820px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:4px;
+    padding:20px 22px; position:relative; overflow:hidden;
+  }
+  .panel.imperial{ border-top:3px solid var(--imperial); }
+  .panel.xenos{ border-top:3px solid var(--xenos); }
+  .panel h2{
+    font-family:var(--f-display); font-size:13px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--ink-dim); margin:0 0 16px;
+  }
+  .panel.imperial h2{ color:var(--imperial); }
+  .panel.xenos h2{ color:var(--xenos); }
+
+  label{
+    display:block; font-family:var(--f-display); font-size:10px;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint);
+    margin-bottom:5px; margin-top:14px;
+  }
+  label:first-of-type{ margin-top:0; }
+
+  input[type=text], select{
+    width:100%; background:rgba(255,255,255,.04);
+    border:1px solid var(--hairline); border-radius:2px;
+    color:var(--ink); font-family:var(--f-body); font-weight:600; font-size:15px;
+    padding:9px 11px; outline:none;
+  }
+  select{ cursor:pointer; }
+  input:focus, select:focus{ border-color:var(--ink-dim); }
+  select option{ background-color:#0A0F14; color:#EDF2F1; }
+
+  .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+  .stat-block .stat-value-row{ display:flex; align-items:center; gap:8px; margin-top:5px; }
+  .stepper-btn{
+    flex:0 0 auto; width:38px; height:38px; border-radius:6px;
+    border:1px solid var(--hairline); background:rgba(255,255,255,.04);
+    color:var(--ink); font-family:var(--f-display); font-size:18px; font-weight:800;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .panel.imperial .stepper-btn{ border-color:var(--imperial-dim); }
+  .panel.xenos .stepper-btn{ border-color:var(--xenos-dim); }
+  .stat-value{
+    flex:1; text-align:center; font-family:var(--f-mono); font-weight:700;
+    font-size:22px; color:var(--ink);
+  }
+
+  .badge-row{ display:flex; gap:8px; margin-bottom:16px; }
+  .badge-btn{
+    flex:1; padding:9px; border-radius:2px; cursor:pointer;
+    background:rgba(255,255,255,.04); border:1px solid var(--hairline);
+    font-family:var(--f-display); font-size:11px; letter-spacing:.1em;
+    color:var(--ink-dim); text-transform:uppercase;
+  }
+  .panel.imperial .badge-btn.active{ background:var(--imperial); color:#04211d; border-color:var(--imperial); font-weight:700; }
+  .panel.xenos .badge-btn.active{ background:var(--xenos); color:#2a0716; border-color:var(--xenos); font-weight:700; }
+  .badge-btn.wide-badge.active{ background:var(--warn); color:#20160a; border-color:var(--warn); font-weight:700; }
+
+  .actions{ display:flex; gap:12px; margin-top:22px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--f-display); font-size:12px; letter-spacing:.1em;
+    text-transform:uppercase; padding:12px 18px; border-radius:2px;
+    border:1px solid var(--hairline); background:rgba(255,255,255,.04);
+    color:var(--ink); cursor:pointer;
+  }
+  .btn.primary{ background:var(--imperial); color:#04211d; border-color:var(--imperial); font-weight:700; }
+  .btn.danger{ background:none; border-color:var(--xenos-dim); color:var(--xenos); }
+  .btn:hover{ filter:brightness(1.15); }
+
+  .share-row{ display:flex; gap:10px; margin-top:6px; flex-wrap:wrap; }
+  .share-row .btn{ flex:1; min-width:180px; text-align:center; }
+
+  .qr-row{ display:flex; gap:16px; margin-top:8px; flex-wrap:wrap; }
+  .qr-box{
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    background:rgba(255,255,255,.03); border:1px solid var(--hairline);
+    border-radius:6px; padding:12px;
+  }
+  .qr-canvas{
+    width:120px; height:120px; background:#fff; border-radius:4px;
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  .qr-caption{
+    font-family:var(--f-display); font-size:11px; letter-spacing:.08em;
+    color:var(--ink-dim); text-transform:uppercase;
+  }
+  .hint{ font-size:12px; color:var(--ink-faint); margin-top:10px; line-height:1.5; }
+  .panel.wide{ grid-column:1/-1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <a class="back-link" href="overlays-bb.html" style="display:block; margin-bottom:4px;">← Tutti gli overlay</a>
+      <h1>TELEMETRY DECK <span>· <span id="overlayName">BLOOD BOWL</span></span></h1>
+    </div>
+    <div class="status"><span class="dot" id="statusDot"></span><span>Overlay collegato</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel imperial" id="panel0">
+      <h2>Squadra 1</h2>
+      <div class="badge-row">
+        <button type="button" class="badge-btn" id="firstBtn0">🏈 Ha iniziato</button>
+      </div>
+      <label>Nome squadra</label>
+      <input type="text" id="name0">
+      <label>Roster</label>
+      <input type="text" id="roster0" list="bb-rosters" placeholder="es. Orc">
+      <label>Bandiera</label>
+      <select id="flag0"></select>
+
+      <div class="stat-grid">
+        <div class="stat-block">
+          <label>Punteggio</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="0" data-f="score" data-d="-1">−</button>
+            <div class="stat-value" id="score0">0</div>
+            <button type="button" class="stepper-btn" data-t="0" data-f="score" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>Reroll (RR)</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="0" data-f="rerolls" data-d="-1">−</button>
+            <div class="stat-value" id="rerolls0">3</div>
+            <button type="button" class="stepper-btn" data-t="0" data-f="rerolls" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>Riserve (RVS)</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="0" data-f="reserves" data-d="-1">−</button>
+            <div class="stat-value" id="reserves0">0</div>
+            <button type="button" class="stepper-btn" data-t="0" data-f="reserves" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>KO</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="0" data-f="ko" data-d="-1">−</button>
+            <div class="stat-value" id="ko0">0</div>
+            <button type="button" class="stepper-btn" data-t="0" data-f="ko" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>Infortuni (INJ)</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="0" data-f="inj" data-d="-1">−</button>
+            <div class="stat-value" id="inj0">0</div>
+            <button type="button" class="stepper-btn" data-t="0" data-f="inj" data-d="1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <label>Turno (1-8)</label>
+      <div class="stat-value-row">
+        <button type="button" class="stepper-btn" data-t="0" data-f="turn" data-d="-1">−</button>
+        <div class="stat-value" id="turn0">0</div>
+        <button type="button" class="stepper-btn" data-t="0" data-f="turn" data-d="1">+</button>
+      </div>
+    </div>
+
+    <div class="panel xenos" id="panel1">
+      <h2>Squadra 2</h2>
+      <div class="badge-row">
+        <button type="button" class="badge-btn" id="firstBtn1">🏈 Ha iniziato</button>
+      </div>
+      <label>Nome squadra</label>
+      <input type="text" id="name1">
+      <label>Roster</label>
+      <input type="text" id="roster1" list="bb-rosters" placeholder="es. Orc">
+      <label>Bandiera</label>
+      <select id="flag1"></select>
+
+      <div class="stat-grid">
+        <div class="stat-block">
+          <label>Punteggio</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="1" data-f="score" data-d="-1">−</button>
+            <div class="stat-value" id="score1">0</div>
+            <button type="button" class="stepper-btn" data-t="1" data-f="score" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>Reroll (RR)</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="1" data-f="rerolls" data-d="-1">−</button>
+            <div class="stat-value" id="rerolls1">3</div>
+            <button type="button" class="stepper-btn" data-t="1" data-f="rerolls" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>Riserve (RVS)</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="1" data-f="reserves" data-d="-1">−</button>
+            <div class="stat-value" id="reserves1">0</div>
+            <button type="button" class="stepper-btn" data-t="1" data-f="reserves" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>KO</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="1" data-f="ko" data-d="-1">−</button>
+            <div class="stat-value" id="ko1">0</div>
+            <button type="button" class="stepper-btn" data-t="1" data-f="ko" data-d="1">+</button>
+          </div>
+        </div>
+        <div class="stat-block">
+          <label>Infortuni (INJ)</label>
+          <div class="stat-value-row">
+            <button type="button" class="stepper-btn" data-t="1" data-f="inj" data-d="-1">−</button>
+            <div class="stat-value" id="inj1">0</div>
+            <button type="button" class="stepper-btn" data-t="1" data-f="inj" data-d="1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <label>Turno (1-8)</label>
+      <div class="stat-value-row">
+        <button type="button" class="stepper-btn" data-t="1" data-f="turn" data-d="-1">−</button>
+        <div class="stat-value" id="turn1">0</div>
+        <button type="button" class="stepper-btn" data-t="1" data-f="turn" data-d="1">+</button>
+      </div>
+    </div>
+
+    <div class="panel wide">
+      <label style="margin-top:0;">Tempo di gioco</label>
+      <div class="badge-row">
+        <button type="button" class="badge-btn wide-badge" id="half1Btn">1° Tempo</button>
+        <button type="button" class="badge-btn wide-badge" id="half2Btn">2° Tempo</button>
+      </div>
+      <div class="hint">Cambiare tempo azzera in automatico il turno e il tag "Ha iniziato" di entrambe le squadre (nel secondo tempo spesso inizia l'altra squadra rispetto al primo).</div>
+
+      <label>Avanzamento turno</label>
+      <button type="button" class="btn primary" id="nextTurnBtn" style="width:100%; padding:16px; font-size:14px;">▶ PROSSIMO TURNO</button>
+      <div class="hint" id="nextTurnHint">Fa avanzare di 1 il turno della squadra a cui tocca ora, calcolato in automatico.</div>
+    </div>
+
+    <div class="panel wide">
+      <label style="margin-top:0;">Condividi con i giocatori</label>
+      <div class="share-row">
+        <button type="button" class="btn" id="copyP0Link">👤 Copia link Squadra 1</button>
+        <button type="button" class="btn" id="copyP1Link">👤 Copia link Squadra 2</button>
+        <button type="button" class="btn" id="copyBothLink">🧑‍🤝‍🧑 Copia link Entrambe le squadre</button>
+      </div>
+      <div class="hint">Ogni modifica qui si riflette subito sull'overlay. Punteggio, RR, KO, infortuni e turno hanno pulsanti +/− anche qui e nelle pagine dei giocatori.</div>
+
+      <label>Oppure fai inquadrare il QR (più veloce che mandare il link)</label>
+      <div class="qr-row">
+        <div class="qr-box"><div class="qr-canvas" id="qrP0"></div><div class="qr-caption">Squadra 1</div></div>
+        <div class="qr-box"><div class="qr-canvas" id="qrP1b"></div><div class="qr-caption">Squadra 2</div></div>
+        <div class="qr-box"><div class="qr-canvas" id="qrBoth"></div><div class="qr-caption">Entrambe</div></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn danger" id="resetBtn">↺ Reimposta valori</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<datalist id="bb-rosters"></datalist>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="sync.js"></script>
+<script>
+if (!new URLSearchParams(window.location.search).get('id')){
+  window.location.href = 'overlays-bb.html';
+}
+
+fetch(`/api/overlays?id=${encodeURIComponent(Wh40kSync.overlayId)}`, { cache: 'no-store' })
+  .then(r => r.ok ? r.json() : [])
+  .then(items => {
+    if (!items || items.length === 0){
+      alert('Questo overlay non esiste più (forse è stato eliminato). Torno alla lista overlay.');
+      window.location.href = 'overlays-bb.html';
+      return;
+    }
+    document.getElementById('overlayName').textContent = items[0].name;
+  })
+  .catch(() => {});
+
+let state = Wh40kSync.getState();
+
+function pulse(){
+  const dot = document.getElementById('statusDot');
+  dot.style.transform = 'scale(1.6)';
+  setTimeout(() => dot.style.transform = 'scale(1)', 180);
+}
+
+function push(){
+  pulse();
+  return Wh40kSync.setState(state);
+}
+
+fillDatalist(document.getElementById('bb-rosters'), BB_ROSTERS);
+
+function fillForm(){
+  document.getElementById('half1Btn').classList.toggle('active', (state.half || 1) === 1);
+  document.getElementById('half2Btn').classList.toggle('active', (state.half || 1) === 2);
+  updateNextTurnHint();
+  [0, 1].forEach(idx => {
+    const t = state.players[idx];
+    document.getElementById(`name${idx}`).value = t.name || '';
+    document.getElementById(`roster${idx}`).value = t.roster || '';
+    document.getElementById(`flag${idx}`).value = t.flag || '';
+    document.getElementById(`score${idx}`).textContent = t.score || 0;
+    document.getElementById(`rerolls${idx}`).textContent = t.rerolls || 0;
+    document.getElementById(`reserves${idx}`).textContent = t.reserves || 0;
+    document.getElementById(`ko${idx}`).textContent = t.ko || 0;
+    document.getElementById(`inj${idx}`).textContent = t.inj || 0;
+    document.getElementById(`turn${idx}`).textContent = t.turn ?? 0;
+    document.getElementById(`firstBtn${idx}`).classList.toggle('active', !!t.firstPlayer);
+  });
+}
+
+[0, 1].forEach(idx => {
+  fillFlagSelect(document.getElementById(`flag${idx}`));
+  document.getElementById(`flag${idx}`).addEventListener('change', e => {
+    state.players[idx].flag = e.target.value;
+    push();
+  });
+  document.getElementById(`name${idx}`).addEventListener('input', e => {
+    state.players[idx].name = e.target.value;
+    push();
+  });
+  document.getElementById(`roster${idx}`).addEventListener('input', e => {
+    state.players[idx].roster = e.target.value;
+    push();
+  });
+  document.getElementById(`firstBtn${idx}`).addEventListener('click', () => {
+    const other = idx === 0 ? 1 : 0;
+    const newVal = !state.players[idx].firstPlayer;
+    state.players[idx].firstPlayer = newVal;
+    if (newVal) state.players[other].firstPlayer = false;
+    fillForm();
+    push();
+  });
+});
+
+document.querySelectorAll('.stepper-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const idx = Number(btn.dataset.t);
+    const field = btn.dataset.f;
+    const delta = Number(btn.dataset.d);
+    const min = field === 'turn' ? 0 : 0;
+    const max = field === 'turn' ? 8 : Infinity;
+    const cur = state.players[idx][field] || 0;
+    const next = Math.min(max, Math.max(min, cur + delta));
+    state.players[idx][field] = next;
+    document.getElementById(`${field}${idx}`).textContent = next;
+    push();
+  });
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Reimpostare tutti i valori a zero?')) return;
+  state.half = 1;
+  state.players[0] = Object.assign(state.players[0], {name:'SQUADRA 1', roster:'', score:0, rerolls:3, reserves:0, ko:0, inj:0, turn:0, flag:'', firstPlayer:false});
+  state.players[1] = Object.assign(state.players[1], {name:'SQUADRA 2', roster:'', score:0, rerolls:3, reserves:0, ko:0, inj:0, turn:0, flag:'', firstPlayer:false});
+  fillForm();
+  push();
+});
+
+function setHalf(newHalf){
+  if ((state.half || 1) === newHalf) return;
+  const ok = confirm(`Passare al ${newHalf}° tempo? Il turno e il tag "Ha iniziato" di entrambe le squadre verranno azzerati.`);
+  if (!ok) return;
+  state.half = newHalf;
+  state.players[0].turn = 0;
+  state.players[0].firstPlayer = false;
+  state.players[1].turn = 0;
+  state.players[1].firstPlayer = false;
+  fillForm();
+  push();
+}
+document.getElementById('half1Btn').addEventListener('click', () => setHalf(1));
+document.getElementById('half2Btn').addEventListener('click', () => setHalf(2));
+
+function updateNextTurnHint(){
+  const nextIdx = getNextTurnTeamIndex(state);
+  const name = state.players[nextIdx].name || `Squadra ${nextIdx + 1}`;
+  document.getElementById('nextTurnHint').textContent = `Il prossimo click farà avanzare il turno di: ${name}.`;
+}
+
+document.getElementById('nextTurnBtn').addEventListener('click', () => {
+  const idx = getNextTurnTeamIndex(state);
+  const next = Math.min(8, (state.players[idx].turn || 0) + 1);
+  state.players[idx].turn = next;
+  fillForm();
+  push();
+});
+
+async function copyLink(kind, btnEl){
+  const origin = await getLanOrigin();
+  let url;
+  if (kind === 'both') url = `${origin}/bb-players.html?id=${encodeURIComponent(Wh40kSync.overlayId)}`;
+  else url = `${origin}/bb-player.html?id=${encodeURIComponent(Wh40kSync.overlayId)}&player=${kind}`;
+  const original = btnEl.textContent;
+  try{
+    await navigator.clipboard.writeText(url);
+    btnEl.textContent = '✅ Copiato!';
+  }catch(e){
+    prompt('Copia manualmente questo URL:', url);
+  }
+  setTimeout(() => { btnEl.textContent = original; }, 1600);
+}
+document.getElementById('copyP0Link').addEventListener('click', (e) => copyLink(0, e.target));
+document.getElementById('copyP1Link').addEventListener('click', (e) => copyLink(1, e.target));
+document.getElementById('copyBothLink').addEventListener('click', (e) => copyLink('both', e.target));
+
+async function renderQrCodes(){
+  if (typeof QRCode === 'undefined'){
+    ['qrP0','qrP1b','qrBoth'].forEach(id => {
+      document.getElementById(id).innerHTML = '<span style="color:#333; font-size:9px; text-align:center; padding:4px;">QR non disponibile (serve internet)</span>';
+    });
+    return;
+  }
+  try{
+    const origin = await getLanOrigin();
+    const id = encodeURIComponent(Wh40kSync.overlayId);
+    const urls = {
+      qrP0: `${origin}/bb-player.html?id=${id}&player=0`,
+      qrP1b: `${origin}/bb-player.html?id=${id}&player=1`,
+      qrBoth: `${origin}/bb-players.html?id=${id}`
+    };
+    Object.entries(urls).forEach(([elId, url]) => {
+      const el = document.getElementById(elId);
+      el.innerHTML = '';
+      new QRCode(el, { text: url, width: 112, height: 112, colorDark: '#000000', colorLight: '#ffffff' });
+    });
+  }catch(e){
+    console.warn('QR non generati:', e);
+  }
+}
+renderQrCodes();
+
+Wh40kSync.onUpdate((newState) => { state = newState; fillForm(); });
+fillForm();
+</script>
+</body>
+</html>

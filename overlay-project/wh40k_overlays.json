@@ -1,0 +1,91 @@
+{
+  "overlays": {
+    "tavolo-1-49f4": {
+      "id": "tavolo-1-49f4",
+      "name": "TAVOLO 1",
+      "game": "wh40k",
+      "createdAt": 1783199805.6661856
+    },
+    "nuovo-overlay-cf2f": {
+      "id": "nuovo-overlay-cf2f",
+      "name": "Nuovo overlay",
+      "game": "bloodbowl",
+      "createdAt": 1783635387.882031
+    }
+  },
+  "states": {
+    "tavolo-1-49f4": {
+      "round": "02",
+      "mission": "TERRAFORM",
+      "liveLabel": "LIVE TELEMETRY SYSTEM",
+      "logoImage": "",
+      "caption1": "",
+      "caption2": "",
+      "showDiceCam": true,
+      "activePlayer": null,
+      "players": [
+        {
+          "accent": "imperial",
+          "name": "GIOCATORE 1",
+          "faction": "ASTRA MILITARUM",
+          "role": "RECON ELEMENT",
+          "vp": 0,
+          "cp": 0,
+          "firstPlayer": false,
+          "flag": "",
+          "primary": "",
+          "secondaries": [
+            "",
+            ""
+          ]
+        },
+        {
+          "accent": "xenos",
+          "name": "GIOCATORE 2",
+          "faction": "AELDARI",
+          "role": "ASPECT HOST",
+          "vp": 0,
+          "cp": 0,
+          "firstPlayer": false,
+          "flag": "",
+          "primary": "",
+          "secondaries": [
+            "",
+            ""
+          ]
+        }
+      ]
+    },
+    "nuovo-overlay-cf2f": {
+      "half": 1,
+      "players": [
+        {
+          "accent": "imperial",
+          "name": "SQUADRA 1",
+          "roster": "",
+          "score": 0,
+          "rerolls": 3,
+          "reserves": 0,
+          "ko": 0,
+          "inj": 0,
+          "turn": 4,
+          "flag": "",
+          "firstPlayer": true
+        },
+        {
+          "accent": "xenos",
+          "name": "SQUADRA 2",
+          "roster": "",
+          "score": 0,
+          "rerolls": 3,
+          "reserves": 0,
+          "ko": 0,
+          "inj": 0,
+          "turn": 3,
+          "flag": "",
+          "firstPlayer": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Telemetry Deck — Overlay Blood Bowl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+  html,body{
+    width:1920px; height:1080px;
+    background:transparent;
+    overflow:hidden;
+  }
+  #stage{ position:relative; width:1920px; height:1080px; }
+
+  #bar{
+    position:absolute; top:0; left:0; right:0;
+    height:184px;
+    display:flex; align-items:stretch;
+    background:var(--panel-glass);
+    border-bottom:1px solid var(--hairline);
+    backdrop-filter:blur(2px);
+  }
+
+  .team{
+    flex:1 1 0; min-width:0;
+    display:flex; flex-direction:column; justify-content:center;
+    padding:16px 30px;
+    position:relative; overflow:hidden;
+    transition:box-shadow .3s ease;
+  }
+  .team.imperial{ --accent:var(--imperial); --accent-dim:var(--imperial-dim); }
+  .team.xenos{ --accent:var(--xenos); --accent-dim:var(--xenos-dim); }
+  .team.right{ align-items:flex-end; text-align:right; }
+  .team::before{
+    content:""; position:absolute; top:0; bottom:0;
+    width:4px; background:var(--accent);
+    transition:width .3s ease;
+  }
+  .team.left::before{ left:0; }
+  .team.right::before{ right:0; }
+
+  .team.is-active{
+    box-shadow:inset 0 0 0 1px var(--accent), 0 0 26px -4px var(--accent);
+  }
+  .team.left.is-active{ background:linear-gradient(90deg, rgba(255,255,255,.06), transparent 65%); }
+  .team.right.is-active{ background:linear-gradient(270deg, rgba(255,255,255,.06), transparent 65%); }
+  .team.is-active::before{ width:7px; }
+
+  .team .flag-bg{
+    position:absolute; inset:0;
+    background-size:100% 100%; background-position:center;
+    opacity:.16; z-index:0;
+  }
+  .team > *{ position:relative; z-index:1; }
+
+  .name-row{ display:flex; align-items:center; gap:12px; }
+  .team.right .name-row{ justify-content:flex-end; }
+
+  .team-name{
+    font-family:var(--f-display); font-weight:700; font-size:30px;
+    color:var(--accent); text-transform:uppercase; letter-spacing:.02em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+  }
+
+  .turn-badge{
+    display:none;
+    font-family:var(--f-display); font-size:11px; letter-spacing:.12em;
+    color:#05130f; background:var(--accent); padding:4px 10px; border-radius:3px;
+    text-transform:uppercase; white-space:nowrap;
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+  .chip-row{ display:flex; gap:12px; margin-top:12px; width:100%; justify-content:flex-end; }
+  .team.right .chip-row{ justify-content:flex-end; flex-direction:row-reverse; }
+  .chip{
+    flex:1 1 0; max-width:150px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px;
+    background:rgba(255,255,255,.05); border:1px solid var(--hairline);
+    border-radius:6px; padding:8px 6px;
+  }
+  .chip .chip-label{
+    font-family:var(--f-display); font-size:13px; letter-spacing:.1em;
+    color:var(--ink); text-transform:uppercase; font-weight:600;
+  }
+  .chip .chip-value{
+    font-family:var(--f-mono); font-weight:700; font-size:36px; color:var(--ink);
+    line-height:1;
+  }
+
+  .turn-tracker{ display:flex; gap:7px; margin-top:12px; width:100%; justify-content:flex-end; }
+  .team.right .turn-tracker{ justify-content:flex-end; flex-direction:row-reverse; }
+  .turn-pip{
+    width:42px; height:42px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--f-mono); font-weight:700; font-size:18px;
+    border:1px solid var(--hairline); color:var(--ink-faint);
+    transition:opacity .3s ease;
+  }
+  .turn-pip.current{
+    background:var(--accent); color:#04151a; border-color:var(--accent);
+    font-weight:800;
+    box-shadow:0 0 12px -1px var(--accent);
+  }
+  .turn-pip.past{ background:var(--accent-dim); color:var(--ink); border-color:transparent; }
+  .turn-pip.future{ background:transparent; }
+
+  #scoreBlock{
+    flex:0 0 auto;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    padding:0 34px;
+    border-left:1px solid var(--hairline);
+    border-right:1px solid var(--hairline);
+  }
+  .half-label{
+    font-family:var(--f-display); font-weight:700; font-size:13px;
+    letter-spacing:.18em; color:var(--ink-faint); text-transform:uppercase;
+  }
+  .score-row{ display:flex; align-items:center; justify-content:center; gap:20px; }
+  .score-num{
+    font-family:var(--f-display); font-weight:800; font-size:64px;
+    color:var(--ink); line-height:1; min-width:70px; text-align:center;
+  }
+  .score-sep{
+    font-family:var(--f-display); font-weight:700; font-size:34px;
+    color:var(--ink-faint);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bar">
+    <div class="team left imperial" id="team0">
+      <div class="flag-bg" id="flag0"></div>
+      <div class="name-row">
+        <div class="team-name" id="name0">SQUADRA 1</div>
+        <span class="turn-badge" id="activeBadge0">In turno</span>
+      </div>
+      <div class="chip-row">
+        <div class="chip"><span class="chip-label">RR</span><span class="chip-value" id="rr0">3</span></div>
+        <div class="chip"><span class="chip-label">RVS</span><span class="chip-value" id="rvs0">0</span></div>
+        <div class="chip"><span class="chip-label">KO</span><span class="chip-value" id="ko0">0</span></div>
+        <div class="chip"><span class="chip-label">INJ</span><span class="chip-value" id="inj0">0</span></div>
+      </div>
+      <div class="turn-tracker" id="turns0"></div>
+    </div>
+
+    <div id="scoreBlock">
+      <div class="half-label" id="halfLabel">1° TEMPO</div>
+      <div class="score-row">
+        <div class="score-num" id="score0">0</div>
+        <div class="score-sep">–</div>
+        <div class="score-num" id="score1">0</div>
+      </div>
+    </div>
+
+    <div class="team right xenos" id="team1">
+      <div class="flag-bg" id="flag1"></div>
+      <div class="name-row">
+        <div class="team-name" id="name1">SQUADRA 2</div>
+        <span class="turn-badge" id="activeBadge1">In turno</span>
+      </div>
+      <div class="chip-row">
+        <div class="chip"><span class="chip-label">RR</span><span class="chip-value" id="rr1">3</span></div>
+        <div class="chip"><span class="chip-label">RVS</span><span class="chip-value" id="rvs1">0</span></div>
+        <div class="chip"><span class="chip-label">KO</span><span class="chip-value" id="ko1">0</span></div>
+        <div class="chip"><span class="chip-label">INJ</span><span class="chip-value" id="inj1">0</span></div>
+      </div>
+      <div class="turn-tracker" id="turns1"></div>
+    </div>
+  </div>
+</div>
+
+<script src="sync.js"></script>
+<script>
+function renderTurnTracker(el, current, isActive){
+  el.innerHTML = '';
+  const cur = current || 0;
+  for (let i = 1; i <= 8; i++){
+    const pip = document.createElement('div');
+    pip.className = 'turn-pip';
+    pip.textContent = i;
+    if (cur === 0){
+      // Partita non ancora iniziata: tutte le caselle restano visibili
+      // ma "spente", appena percettibili sullo sfondo.
+      pip.classList.add('future');
+      pip.style.opacity = '0.16';
+    } else if (i === cur){
+      if (isActive){
+        pip.classList.add('current');
+      } else {
+        // è il turno "attuale" ma non tocca a questa squadra adesso:
+        // resta spento, non illuminato.
+        pip.classList.add('past');
+        pip.style.opacity = '0.5';
+      }
+    } else if (i < cur){
+      pip.classList.add('past');
+      // più un turno è lontano nel passato, più sfuma
+      const distance = cur - i;              // 1 = appena passato, di più = più vecchio
+      const span = Math.max(cur - 1, 1);
+      const fade = 0.15 + 0.45 * (1 - (distance - 1) / span);
+      pip.style.opacity = Math.max(0.15, Math.min(0.6, fade)).toFixed(2);
+    } else {
+      pip.classList.add('future');
+      pip.style.opacity = '0.28';
+    }
+    el.appendChild(pip);
+  }
+}
+
+function formatTeamLabel(t){
+  return t.roster ? `${t.name} - ${t.roster}` : t.name;
+}
+
+function render(state){
+  const [t0, t1] = state.players;
+
+  document.getElementById('halfLabel').textContent = (state.half === 2 ? '2° TEMPO' : '1° TEMPO');
+
+  document.getElementById('name0').textContent = formatTeamLabel(t0);
+  document.getElementById('rr0').textContent = t0.rerolls;
+  document.getElementById('rvs0').textContent = t0.reserves || 0;
+  document.getElementById('ko0').textContent = t0.ko;
+  document.getElementById('inj0').textContent = t0.inj;
+  document.getElementById('score0').textContent = t0.score;
+  document.getElementById('flag0').style.backgroundImage = t0.flag ? `url(${flagImageUrl(t0.flag)})` : 'none';
+
+  document.getElementById('name1').textContent = formatTeamLabel(t1);
+  document.getElementById('rr1').textContent = t1.rerolls;
+  document.getElementById('rvs1').textContent = t1.reserves || 0;
+  document.getElementById('ko1').textContent = t1.ko;
+  document.getElementById('inj1').textContent = t1.inj;
+  document.getElementById('score1').textContent = t1.score;
+  document.getElementById('flag1').style.backgroundImage = t1.flag ? `url(${flagImageUrl(t1.flag)})` : 'none';
+
+  // Chi ha il turno più avanzato è quello attualmente "in turno" perché ha
+  // appena superato l'altra squadra. In caso di parità (stesso numero di
+  // turno per entrambi), è in turno chi NON ha iniziato per primo: infatti
+  // la parità si crea proprio nel momento in cui il secondo giocatore
+  // raggiunge il numero di turno del primo.
+  const cur0 = t0.turn || 0, cur1 = t1.turn || 0;
+  let active;
+  if (cur0 > cur1) active = 0;
+  else if (cur1 > cur0) active = 1;
+  else active = t0.firstPlayer ? 1 : (t1.firstPlayer ? 0 : null);
+
+  document.getElementById('team0').classList.toggle('is-active', active === 0);
+  document.getElementById('team1').classList.toggle('is-active', active === 1);
+  document.getElementById('activeBadge0').style.display = active === 0 ? 'inline-block' : 'none';
+  document.getElementById('activeBadge1').style.display = active === 1 ? 'inline-block' : 'none';
+
+  // Il tracker turni è sempre visibile: a turno 0 (partita non ancora
+  // iniziata) le caselle restano tutte "spente" invece di sparire del tutto.
+  renderTurnTracker(document.getElementById('turns0'), cur0, active === 0);
+  renderTurnTracker(document.getElementById('turns1'), cur1, active === 1);
+}
+
+render(Wh40kSync.getState());
+Wh40kSync.onUpdate(render);
+document.title = `Overlay Blood Bowl – ${Wh40kSync.overlayId}`;
+</script>
+</body>
+</html>
